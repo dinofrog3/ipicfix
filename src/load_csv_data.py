@@ -36,30 +36,30 @@ def read_csv_file(file_path: Path) -> dict:
     return photos
 
 
-def read_csv_folder(folder_path: Path) -> dict:
-    if not folder_path.exists():
-        raise FileNotFoundError(f"Directory does not exist: {folder_path}")
+def read_csv_directory(directory_path: Path) -> dict:
+    if not directory_path.exists():
+        raise FileNotFoundError(f"Directory does not exist: {directory_path}")
     
     photos = {}
 
     exists_csv_in_directory = False
-    for file in folder_path.iterdir():
+    for file in directory_path.iterdir():
         if file.suffix == ".csv":
             photos.update(read_csv_file(file))
             exists_csv_in_directory = True
     
     if not exists_csv_in_directory:
-        raise FileNotFoundError(f"Tried to read CSV-data from directory not containing .csv files: {folder_path}")
+        raise FileNotFoundError(f"Tried to read CSV-data from directory not containing .csv files: {directory_path}")
     
     return photos
 
 if __name__ == "__main__":
     path = Path(sys.argv[1])
 
-    print(f"Loading CSV data from folder path: {path}")
+    print(f"Loading CSV data from directory path: {path}")
 
     start_time = time.time()
-    photos = read_csv_folder(path)
+    photos = read_csv_directory(path)
     end_time = time.time()
 
     print(f"Finished loading CSV data in {end_time - start_time:.2f} seconds")

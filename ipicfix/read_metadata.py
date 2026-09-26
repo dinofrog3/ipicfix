@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 from importlib import resources
-
+import datetime
 
 with resources.files("ipicfix.json").joinpath("read_tags.json").open() as file:
     TAG_DICTIONARY = json.load(file)
@@ -82,10 +82,10 @@ def _correct_offset_format(offset_str: str) -> bool:
 
 
 def _correct_datetime_format(datetime_str: str | None) -> bool:
-    pattern = re.compile(r"\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}")
     try:
-        return pattern.fullmatch(datetime_str) is not None
-    except TypeError:
+        datetime.datetime.strptime(datetime_str, "%Y:%m:%d %H:%M:%S")
+        return True
+    except ValueError:
         return False
 
 

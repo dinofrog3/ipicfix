@@ -13,19 +13,19 @@ class Category(Enum):
 class Img():
     filename: str
     category: Category
-    csv_datetime: Timestamp | None
-    metadata_datetime: Timestamp
+    metadata_timestamp: Timestamp
+    csv_timestamp: Timestamp | None
 
     # Filled in Later
-    canonical_datetime: None | Timestamp
+    canonical_timestamp: None | Timestamp
 
-    def __init__(self, filename: str, category: Category, csv_datetime: Timestamp | None, metadata_datetime: Timestamp):
+    def __init__(self, filename: str, category: Category, metadata_timestamp: Timestamp, csv_timestamp: Timestamp | None):
         self.filename = filename
         self.category = category
-        self.csv_datetime = csv_datetime
-        self.metadata_datetime = metadata_datetime
+        self.metadata_timestamp = metadata_timestamp
+        self.csv_timestamp = csv_timestamp
 
-        self.canonical_datetime = None
+        self.canonical_timestamp = None
 
     def __str__(self):
-        return f"{self.filename}: {self.category.name}, metadata: {self.metadata_datetime}, csv: {self.csv_datetime}, canonical: {self.canonical_datetime}"
+        return f"{self.filename}: {self.category.name}, metadata: {self.metadata_timestamp}, csv: {self.csv_timestamp}, canonical: {self.canonical_timestamp}"

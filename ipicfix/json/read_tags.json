@@ -1,0 +1,70 @@
+{
+    "EXIF:OffsetTimeOriginal": 
+    { 
+        "type": "offset"
+    },
+    "EXIF:DateTimeOriginal":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "XMP-exif:DateTimeOriginal":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "XMP-photoshop:DateCreated":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "XMP:CreateDate":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "IPTC:DateCreated":
+    {
+        "type":"date",
+        "offset": "local",
+        "match": "IPTC:TimeCreated"
+    },
+    "IPTC:TimeCreated":
+    {
+        "type":"time",
+        "offset": "local",
+        "match": "IPTC:DateCreated"
+    },
+    "QuickTime:CreationDate":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "QuickTime:ContentCreateDate":
+    {
+        "type": "datetime",
+        "offset": "local"
+    },
+    "QuickTime:CreateDate":
+    {
+        "type": "datetime",
+        "offset": "utc"
+    },
+    "EXIF:GPSDateStamp":
+    {
+        "type": "date",
+        "offset": "utc",
+        "match": "EXIF:GPSTimeStamp"
+    },
+    "EXIF:GPSTimeStamp":
+    {
+        "type": "time",
+        "offset": "utc",
+        "match": "EXIF:GPSDateStamp"
+    },
+    "PNG:CreationTime":
+    {
+        "type": "datetime",
+        "offset": "ambiguous"
+    }
+}

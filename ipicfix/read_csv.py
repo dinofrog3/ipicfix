@@ -32,14 +32,14 @@ def read_csv_file(file_path: Path) -> dict:
         for row in reader:
             filename = row.pop("imgName")
             photos[filename] = row
-    
+
     return photos
 
 
 def read_csv_directory(directory_path: Path) -> dict:
     if not directory_path.exists():
         raise FileNotFoundError(f"Directory does not exist: {directory_path}")
-    
+
     photos = {}
 
     exists_csv_in_directory = False
@@ -47,11 +47,12 @@ def read_csv_directory(directory_path: Path) -> dict:
         if file.suffix == ".csv":
             photos.update(read_csv_file(file))
             exists_csv_in_directory = True
-    
+
     if not exists_csv_in_directory:
         raise FileNotFoundError(f"Tried to read CSV-data from directory not containing .csv files: {directory_path}")
     
     return photos
+
 
 if __name__ == "__main__":
     path = Path(sys.argv[1])

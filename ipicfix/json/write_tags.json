@@ -1,0 +1,10 @@
+{
+    "-EXIF:DateTimeOriginal": "{date} {time}",
+    "-EXIF:OffsetTimeOriginal": "{timezone}",
+    "-XMP-exif:DateTimeOriginal": "{date} {time}{timezone}",
+    "-XMP-photoshop:DateCreated": "{date} {time}{timezone}",
+    "-XMP:CreateDate": "{date} {time}{timezone}",
+    "-QuickTime:CreationDate": "{date} {time}{timezone}",
+    "-QuickTime:CreateDate": "{utc_date} {utc_time}",
+    "-PNG:CreationTime": "{date} {time}{timezone}"
+}

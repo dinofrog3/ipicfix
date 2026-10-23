@@ -40,29 +40,27 @@ def build_img_objects(csv_dict, metadata_dict) -> dict[str: Img]:
             csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
             category = parse_category(csv_row)
         else:
-            csv_timestamp = None
+            csv_timestamp = Timestamp(None, None)
             category = Category.NO_DATA
 
         #parse metadata datetime (including offset)
         metadata_datetime_str = get_datetime(tags)
         metadata_offset = get_offset(tags)
-        print(name)
         metadata_timestamp = parse_metadata_timestamp(metadata_datetime_str, metadata_offset)
 
         #create img object
-        img_dict[name] = Img(name, category, metadata_timestamp, csv_timestamp)
+        img_dict[name] = Img(filename = name, category = category, metadata_timestamp = metadata_timestamp, csv_timestamp = csv_timestamp)
 
     return img_dict
 
 
-def main(csv_path, img_path, output_path):
+def main(csv_path: Path, img_path: Path, output_path: Path):
     csv_dict = read_csv_directory(csv_path)
     metadata_dict = read_metadata(img_path)
 
     imgs = build_img_objects(csv_dict, metadata_dict)
 
-    for img in imgs.values():
-        print(img)
+    print("imgs len:", len(imgs))
 
     # read csv
     # read metadata
@@ -95,8 +93,13 @@ if __name__ == "__main__":
     # main(args.csv_path, args.img_path, args.output_path)
 
     # Example 1
-    csv_path = to_path("tests/csv/four_samples")
-    img_path = to_path("tests/photos/four_samples")
+    # csv_path = to_path("tests/csv/four_samples")
+    # img_path = to_path("tests/photos/four_samples")
+    # output_path = to_path("OUTPUT")
+
+    # Example 2
+    csv_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 2 of 8/csv")
+    img_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 2 of 8/Photos")
     output_path = to_path("OUTPUT")
 
     main(csv_path, img_path, output_path)

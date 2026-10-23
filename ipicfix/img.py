@@ -14,12 +14,12 @@ class Img():
     filename: str
     category: Category
     metadata_timestamp: Timestamp
-    csv_timestamp: Timestamp | None
+    csv_timestamp: Timestamp
 
     # Filled in Later
     canonical_timestamp: None | Timestamp
 
-    def __init__(self, filename: str, category: Category, metadata_timestamp: Timestamp, csv_timestamp: Timestamp | None):
+    def __init__(self, filename: str, category: Category, metadata_timestamp: Timestamp, csv_timestamp: Timestamp):
         self.filename = filename
         self.category = category
         self.metadata_timestamp = metadata_timestamp

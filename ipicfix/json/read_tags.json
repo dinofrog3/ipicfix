@@ -8,12 +8,12 @@
         "type": "datetime",
         "offset": "local"
     },
-    "XMP-exif:DateTimeOriginal":
+    "XMP:DateTimeOriginal":
     {
         "type": "datetime",
         "offset": "local"
     },
-    "XMP-photoshop:DateCreated":
+    "XMP:DateCreated":
     {
         "type": "datetime",
         "offset": "local"

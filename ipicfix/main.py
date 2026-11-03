@@ -5,20 +5,7 @@ from ipicfix.read_csv import read_csv_directory
 from ipicfix.read_metadata import read_metadata, get_datetime, get_offset
 from ipicfix.timestamp import Timestamp, parse_csv_timestamp, parse_metadata_timestamp
 from ipicfix.img import Img, Category
-
-
-# def get_csv_datetime_dict(csv_row) -> Timestamp:
-#     datetime_dict = {}
-#     for name, value in csv_data.items():
-#         datetime_str = value["originalCreationDate"]
-#         datetime = parse_csv_datetime(datetime_str)
-#         datetime_dict[name] = datetime
-
-#     return datetime_dict
-
-#     csv_datetime_str_dict = { name: value["originalCreationDate"] for name, value in csv_data.items() }
-#     csv_datetime = { name: parse_csv_datetime(string) for name, string in csv_datetime_str_dict.items() }
-#     print(csv_datetime)
+from ipicfix.calculate import calculate_canonical_timestamp
 
 
 def parse_category(csv_row) -> Category:
@@ -28,7 +15,7 @@ def parse_category(csv_row) -> Category:
     return category
 
 
-def build_img_objects(csv_dict, metadata_dict) -> dict[str: Img]:
+def build_imgs(csv_dict: dict, metadata_dict: dict) -> dict[str, Img]:
     img_dict = {}
     for name, tags in metadata_dict.items():
         # parse csv datetime and category
@@ -58,9 +45,17 @@ def main(csv_path: Path, img_path: Path, output_path: Path):
     csv_dict = read_csv_directory(csv_path)
     metadata_dict = read_metadata(img_path)
 
-    imgs = build_img_objects(csv_dict, metadata_dict)
+    imgs = build_imgs(csv_dict, metadata_dict)
 
     print("imgs len:", len(imgs))
+
+    for name in list(imgs):
+        if imgs[name].category != Category.NO_DATA:
+            print(imgs[name])
+            imgs[name].canonical_timestamp = calculate_canonical_timestamp(imgs[name])
+            print(imgs[name])
+            print("\n")
+
 
     # read csv
     # read metadata

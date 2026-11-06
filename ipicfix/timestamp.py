@@ -11,16 +11,11 @@ class Timestamp:
     def __post_init__(self):
         if self.datetime is not None and self.datetime.tzinfo is not None:
             raise ValueError(f"datetime must not contain timezone, got: {self.datetime}")
-        
-
-    def is_complete(self) -> bool:
-        return self.datetime is not None and self.timezone is not None
 
 
     def __str__(self):
-        datetime_str = self.datetime.strftime("%Y:%m:%d %H:%M:%S") if self.datetime else "????:??:?? ??:??:??"
-        timezone_str = self._timezone_str()
-
+        datetime_str = self.datetime_str() if self.datetime else "????:??:?? ??:??:??"
+        timezone_str = self.timezone_str() if self.timezone else "[+-]??:??"
         return f"{datetime_str}{timezone_str}"
 
 
@@ -28,9 +23,13 @@ class Timestamp:
         return self.__str__()
 
 
-    def _timezone_str(self) -> str:
+    def is_complete(self) -> bool:
+        return self.datetime is not None and self.timezone is not None
+
+
+    def timezone_str(self) -> str | None:
         if self.timezone is None:
-            return "[+-]??:??"
+            return None
         else:
             offset = self.timezone.utcoffset(None)
             total_minutes = int(offset.total_seconds() // 60)
@@ -40,6 +39,18 @@ class Timestamp:
             hours, minutes = divmod(total_minutes, 60)
 
             return f"{sign}{hours:02d}:{minutes:02d}"
+
+
+    def datetime_str(self) -> str | None:
+        return self.datetime.strftime("%Y:%m:%d %H:%M:%S") if self.datetime else None
+
+
+    def utc_datetime_str(self) -> str | None:
+        if not self.is_complete():
+            return None
+        offset = self.timezone.utcoffset(None)
+        utc_datetime = self.datetime - offset
+        return utc_datetime.strftime("%Y:%m:%d %H:%M:%S")
 
 
 def parse_csv_timestamp(datetime_str: str) -> Timestamp:
@@ -115,12 +126,12 @@ if __name__ == "__main__":
     # Example usage
     csv_datetime_str = "Tuesday May 3,2022 6:13 PM GMT"
     metadata_datetime_str = "2022:05:03 18:13:20"
-    metadata_timezone_str = "+00:00"
+    metadatatimezone_str = "+00:00"
 
     csv_datetime = parse_csv_timestamp(csv_datetime_str)
     print(f"Parsed CSV datetime: {csv_datetime}")
 
-    metadata_datetime = parse_metadata_timestamp(metadata_datetime_str, metadata_timezone_str)
+    metadata_datetime = parse_metadata_timestamp(metadata_datetime_str, metadatatimezone_str)
     print(f"Parsed metadata datetime: {metadata_datetime}")
 
     t = Timestamp()

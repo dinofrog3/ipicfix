@@ -29,17 +29,28 @@ def is_valid_offset(offset: timedelta) -> bool:
 
 def estimate_timezone(metadata_datetime: datetime, csv_datetime: datetime) -> timezone | None:
     """
-    Estimate timezone offset by taking metadata_datetime - csv_datetime.
+    Estimate timezone offset by checking the difference between the metadata_datetime and csv_datetime
     Validate that the result is a valid UTC offset.
     If no valid timezone can be estimated, return None
     """
     seconds = timedelta(seconds = metadata_datetime.second)
     offset = metadata_datetime - csv_datetime - seconds
-
     if is_valid_offset(offset):
         return timezone(offset)
+
+    # if metadata is +-1 second away from a minute change, check if the bordering minute results in valid offset
+    # it is rare, but a few such cases have been observed among my images, causing the timezone info to be lost without this check
+    if seconds == timedelta(seconds = 59):
+        offset_rounded = offset + timedelta(minutes = 1)
+    elif seconds == timedelta(seconds = 0):
+        offset_rounded = offset - timedelta(minutes = 1)
     else:
-        return None
+        offset_rounded = None
+
+    if offset_rounded and is_valid_offset(offset_rounded):
+        return timezone(offset_rounded)
+
+    return None
 
 
 def calculate_canonical_timestamp(img: Img) -> Timestamp | None:

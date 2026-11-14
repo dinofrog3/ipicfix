@@ -1,12 +1,14 @@
 {
     "EXIF:OffsetTimeOriginal": 
     { 
-        "type": "offset"
+        "type": "offset",
+        "match": "EXIF:DateTimeOriginal"
     },
     "EXIF:DateTimeOriginal":
     {
         "type": "datetime",
-        "offset": "local"
+        "offset": "local",
+        "match": "EXIF:OffsetTimeOriginal"
     },
     "XMP:DateTimeOriginal":
     {

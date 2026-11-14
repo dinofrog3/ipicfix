@@ -75,8 +75,8 @@ def build_imgs(csv_dict: dict, metadata_dict: dict) -> dict[str, Img]:
 
         #parse metadata datetime (including offset)
         metadata_datetime_str = get_datetime(tags)
-        metadata_offset = get_offset(tags)
-        metadata_timestamp = parse_metadata_timestamp(metadata_datetime_str, metadata_offset)
+        metadata_offset_str = get_offset(tags, metadata_datetime_str) if metadata_datetime_str else None
+        metadata_timestamp = parse_metadata_timestamp(metadata_datetime_str, metadata_offset_str)
 
         #create img object
         img_dict[name] = Img(

@@ -31,7 +31,7 @@ def enough_space(img_path: Path, output_path: Path) -> bool:
     return available >= img_size * (1 + headroom)
 
 
-def pre_checks(img_path: Path, output_path: Path) -> None:
+def pre_checks(csv_path: Path, img_path: Path, output_path: Path) -> None:
     errors = False
     try:
         with ExifTool() as _:
@@ -43,6 +43,14 @@ def pre_checks(img_path: Path, output_path: Path) -> None:
     if Path(output_path).exists() and any(Path(output_path).iterdir()):
             print("Output directory already exists and is not empty. Please empty it or provide another path.", file = sys.stderr)
             errors = True
+
+    if not img_path.exists():
+        print(f"Photo directory does not exist: '{img_path}'", file = sys.stderr)
+        errors = True
+
+    if not csv_path.exists():
+        print(f"CSV directory does not exist: '{csv_path}'", file = sys.stderr)
+        errors = True
 
     if not enough_space(img_path = img_path, output_path = output_path):
         print("Not enough space on disk to copy images.", file = sys.stderr)
@@ -106,7 +114,7 @@ def calculate(imgs: dict[str, Img]) -> None:
 
 #TODO: make it possible to supply path to exiftool executable
 def main(csv_path: Path, img_path: Path, output_path: Path):
-    pre_checks(img_path = img_path, output_path = output_path)
+    pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path)
 
     csv_dict = read_csv_directory(csv_path)
     metadata_dict = read_metadata(img_path)

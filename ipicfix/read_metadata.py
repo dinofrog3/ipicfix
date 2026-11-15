@@ -1,12 +1,11 @@
-import exiftool
-import sys
+import datetime
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from importlib import resources
+from pathlib import Path
 
-import datetime
+import exiftool
 
 
 with resources.files("ipicfix.json").joinpath("read_tags.json").open() as file:
@@ -55,7 +54,7 @@ def read_metadata(path: str | Path) -> dict[str, list[Tag]]:
     tags_with_dash = [f"-{tag}" for tag in TAG_DICTIONARY]
 
     path = str(path)  # pyexiftool only works with strings or bytes
-    with exiftool.ExifTool(common_args = None) as et:
+    with exiftool.ExifToolHelper(common_args = None) as et:
         metadata_list = et.execute_json(*tags_with_dash, "-G0:4", path)  #-G0:4 includes copy names: IPTC:Copy1:DateCreated
 
     file_dict = {}

@@ -56,23 +56,22 @@ def estimate_timezone(metadata_datetime: datetime, csv_datetime: datetime) -> ti
 def calculate_canonical_timestamp(img: Img) -> Timestamp | None:
     """
     Calculate an img's canonical timestamp.
-
-    canonical_timezone priority: 1: metadata_timezone 2: estimated_timezone 3: UTC
-    canonical_datetime = csv_datetime + metadata_seconds + timezone_offset
+    if metadata_datetime exists and metadata_timezone exists or can be estimated:
+    canonical = metadata
+    else:
+    canonical = csv
     """
     if img.category == Category.NO_DATA or img.csv_timestamp.datetime == None:
         return None
-    contains_timezone = img.metadata_timestamp.timezone != None
-    contains_datetime = img.metadata_timestamp.datetime != None
 
-    if contains_timezone:
+    if img.metadata_timestamp.timezone:
         canonical_timezone = img.metadata_timestamp.timezone
-    elif contains_datetime:
+    elif img.metadata_timestamp.datetime:
         canonical_timezone = estimate_timezone(metadata_datetime = img.metadata_timestamp.datetime, csv_datetime = img.csv_timestamp.datetime)
     else:
         canonical_timezone = None
 
-    if contains_datetime and canonical_timezone:
+    if img.metadata_timestamp.datetime and canonical_timezone:
         canonical_datetime = img.metadata_timestamp.datetime
     else:
         canonical_datetime = img.csv_timestamp.datetime
@@ -80,12 +79,3 @@ def calculate_canonical_timestamp(img: Img) -> Timestamp | None:
 
     return Timestamp(datetime = canonical_datetime, timezone = canonical_timezone)
 
-
-
-
-
-
-    offset = canonical_timezone.utcoffset(None)
-
-    canonical_datetime = img.csv_timestamp.datetime + seconds + offset
-    return Timestamp(datetime = canonical_datetime, timezone = canonical_timezone)

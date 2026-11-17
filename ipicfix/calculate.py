@@ -61,7 +61,7 @@ def calculate_canonical_timestamp(img: Img) -> Timestamp | None:
     else:
     canonical = csv
     """
-    if img.category == Category.NO_DATA or img.csv_timestamp.datetime == None:
+    if img.category == Category.MISSING_CSV or img.csv_timestamp.datetime == None:
         return None
 
     if img.metadata_timestamp.timezone:

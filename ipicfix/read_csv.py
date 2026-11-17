@@ -29,7 +29,7 @@ def read_csv_directory(directory_path: Path) -> tuple[dict[str, dict], dict[str,
 
     if not directory_contains_csv:
         raise FileNotFoundError(f"Tried to read CSV-data from directory not containing .csv files: {directory_path}")
-    
+
     return unique_photos, duplicate_photos
 
 

@@ -73,10 +73,10 @@ def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -
         # parse csv datetime and category
         if name in csv_duplicates_dict:
             csv_timestamp = Timestamp(None, None)
-            category = Category.DUPLICATE
+            category = Category.DUPLICATE_CSV
         elif name not in csv_dict:
             csv_timestamp = Timestamp(None, None)
-            category = Category.NO_DATA
+            category = Category.MISSING_CSV
         else:
             csv_row = csv_dict[name]
             csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
@@ -104,9 +104,9 @@ def pop_no_data_and_duplicate_imgs(imgs: dict[str, Img]) -> tuple[dict[str, Img]
     no_data_imgs = {}
     duplicate_imgs = {}
     for name in list(imgs):
-        if imgs[name].category == Category.NO_DATA:
+        if imgs[name].category == Category.MISSING_CSV:
             no_data_imgs[name] = imgs.pop(name)
-        elif imgs[name].category == Category.DUPLICATE:
+        elif imgs[name].category == Category.DUPLICATE_CSV:
             duplicate_imgs[name] = imgs.pop(name)
     return no_data_imgs, duplicate_imgs
 

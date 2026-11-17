@@ -7,8 +7,8 @@ class Category(Enum):
     HIDDEN = "hidden"
     FAVORITE = "favorite"
     STANDARD = "standard"
-    NO_DATA = "no_data"
-    DUPLICATE = "duplicate"
+    MISSING_CSV = "missing_csv"
+    DUPLICATE_CSV = "duplicate_csv"
 
 @dataclass
 class Img():

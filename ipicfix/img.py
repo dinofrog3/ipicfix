@@ -8,6 +8,7 @@ class Category(Enum):
     FAVORITE = "favorite"
     STANDARD = "standard"
     NO_DATA = "no_data"
+    DUPLICATE = "duplicate"
 
 @dataclass
 class Img():

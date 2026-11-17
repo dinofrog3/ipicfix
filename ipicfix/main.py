@@ -4,7 +4,7 @@ import sys
 import shutil
 from pathlib import Path
 
-from exiftool import ExifTool, exceptions as exiftool_exceptions
+from exiftool import ExifTool
 
 from ipicfix.read_csv import read_csv_directory
 from ipicfix.read_metadata import read_metadata, get_datetime, get_offset
@@ -60,7 +60,7 @@ def pre_checks(csv_path: Path, img_path: Path, output_path: Path) -> None:
         sys.exit(1)
 
 
-def build_imgs(csv_dict: dict, metadata_dict: dict) -> dict[str, Img]:
+def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -> dict[str, Img]:
     def parse_category(csv_row) -> Category:
         if csv_row["hidden"] == "yes": category = Category.HIDDEN
         elif csv_row["favorite"] == "yes": category = Category.FAVORITE
@@ -69,17 +69,18 @@ def build_imgs(csv_dict: dict, metadata_dict: dict) -> dict[str, Img]:
 
     img_dict = {}
     for name, tags in metadata_dict.items():
+
         # parse csv datetime and category
-        try:
-            csv_row = csv_dict[name]
-        except KeyError:
-            csv_row = None
-        if csv_row:
-            csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
-            category = parse_category(csv_row)
-        else:
+        if name in csv_duplicates_dict:
+            csv_timestamp = Timestamp(None, None)
+            category = Category.DUPLICATE
+        elif name not in csv_dict:
             csv_timestamp = Timestamp(None, None)
             category = Category.NO_DATA
+        else:
+            csv_row = csv_dict[name]
+            csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
+            category = parse_category(csv_row)
 
         #parse metadata datetime (including offset)
         metadata_datetime_str = get_datetime(tags)
@@ -99,12 +100,15 @@ def build_imgs(csv_dict: dict, metadata_dict: dict) -> dict[str, Img]:
     return img_dict
 
 
-def pop_no_data_imgs(imgs: dict[str, Img]) -> dict[str, Img]:
+def pop_no_data_and_duplicate_imgs(imgs: dict[str, Img]) -> tuple[dict[str, Img], dict[str, Img]]:
     no_data_imgs = {}
+    duplicate_imgs = {}
     for name in list(imgs):
         if imgs[name].category == Category.NO_DATA:
             no_data_imgs[name] = imgs.pop(name)
-    return no_data_imgs
+        elif imgs[name].category == Category.DUPLICATE:
+            duplicate_imgs[name] = imgs.pop(name)
+    return no_data_imgs, duplicate_imgs
 
 
 def calculate(imgs: dict[str, Img]) -> None:
@@ -116,16 +120,17 @@ def calculate(imgs: dict[str, Img]) -> None:
 def main(csv_path: Path, img_path: Path, output_path: Path):
     pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path)
 
-    csv_dict = read_csv_directory(csv_path)
+    csv_dict, csv_duplicates_dict = read_csv_directory(csv_path)
     metadata_dict = read_metadata(img_path)
 
-    imgs = build_imgs(csv_dict, metadata_dict)
-    no_data_imgs = pop_no_data_imgs(imgs)
+    imgs = build_imgs(csv_dict, csv_duplicates_dict, metadata_dict)
+    no_data_imgs, duplicate_imgs = pop_no_data_and_duplicate_imgs(imgs)
 
     calculate(imgs)
 
-    write_imgs(imgs = imgs, input_path = img_path, output_path = output_path)
-    copy_imgs(imgs = no_data_imgs, input_path = img_path, output_path = output_path)
+    write_imgs(imgs=imgs, input_path=img_path, output_path=output_path)
+    copy_imgs(imgs=no_data_imgs, input_path=img_path, output_path=output_path)
+    copy_imgs(imgs=duplicate_imgs, input_path=img_path, output_path=output_path)
 
 
 def to_path(value):
@@ -147,7 +152,7 @@ if __name__ == "__main__":
     # main(args.csv_path, args.img_path, args.output_path)
 
     # Example 1
-    # csv_path = to_path("tests/csv/four_samples")
+    # csv_path = to_path("tests/csv/contains_duplicates")
     # img_path = to_path("tests/photos/four_samples")
     # output_path = to_path("OUTPUT")
 

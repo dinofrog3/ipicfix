@@ -83,8 +83,13 @@ def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -
             category = parse_category(csv_row)
 
         #parse metadata datetime (including offset)
-        metadata_datetime_str = get_datetime(tags)
-        metadata_offset_str = get_offset(tags, metadata_datetime_str) if metadata_datetime_str else None
+        metadata_datetime_str, metadata_offset_type = get_datetime(tags)
+        if (metadata_datetime_str, metadata_offset_type) == (None, None):
+            metadata_offset_str = None
+        elif metadata_offset_type == "utc":
+            metadata_offset_str = "+00:00"
+        else:
+            metadata_offset_str = get_offset(tags, metadata_datetime_str)
         metadata_timestamp = parse_metadata_timestamp(metadata_datetime_str, metadata_offset_str)
 
         #create img object

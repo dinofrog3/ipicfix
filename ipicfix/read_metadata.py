@@ -68,8 +68,8 @@ def read_metadata(path: str | Path) -> dict[str, list[Tag]]:
     return file_dict
 
 
-def get_datetime(tags: list[Tag]) -> str | None:
-    """Return "YYYY:MM:DD HH:MM:SS" if datetime is found among tags and in correct format, else None."""
+def get_datetime(tags: list[Tag]) -> tuple[str, str] | tuple[None, None]:
+    """Return "YYYY:MM:DD HH:MM:SS", "offset-type" if datetime is found among tags and in correct format, else None."""
     if not _are_ordered(tags):
         raise ValueError(f"Tag list is not ordered: {tags}")
 
@@ -83,17 +83,17 @@ def get_datetime(tags: list[Tag]) -> str | None:
 
         elif typ == "datetime":
             datetime_str = tag.value[:19]  # "YYYY:MM:DD HH:MM:SS"
-            if _correct_datetime_format(datetime_str): return datetime_str
+            if _correct_datetime_format(datetime_str): return datetime_str, tag.info["offset"]
 
         elif typ == "time":
             date_tag = _find_match(tag, tags)
             if date_tag:
                 datetime_str = _combine_date_and_time(date_tag, tag)[:19]
-                if _correct_datetime_format(datetime_str): return datetime_str
+                if _correct_datetime_format(datetime_str): return datetime_str, tag.info["offset"]
 
         else:
             raise ValueError(f"This tag has a messed up type: {repr(tag)}")
-    return None
+    return None, None
 
 
 def get_offset(tags: list[Tag], datetime_str: str) -> str | None:

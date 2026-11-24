@@ -8,7 +8,7 @@ import exiftool
 
 from ipicfix.img import Img, Category
 from ipicfix.timestamp import Timestamp
-from ipicfix.calculate import calculate_canonical_timestamp
+from ipicfix.calculate import resolve_canonical_timestamp
 
 
 with resources.files("ipicfix.json").joinpath("write_tags.json").open() as file:
@@ -123,7 +123,7 @@ if __name__ == "__main__":
             metadata_tags=None,
             csv_row=None
         )
-    img.canonical_timestamp = calculate_canonical_timestamp(img)
+    img.canonical_timestamp = resolve_canonical_timestamp(img)
     print(img)
     et.run()
     try:

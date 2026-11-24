@@ -4,7 +4,7 @@ from ipicfix.timestamp import Timestamp
 from ipicfix.img import Img, Category
 
 
-# all UTC offsets that have ever been in use after 1972: (source: trust me bro / Claude)
+# all UTC offsets that have ever been in use after 1972: (source: trust me bro, aka Claude)
 def _minutes(s: str) -> int:
     """'-03:45' / '+05:30' -> signed integer minutes."""
     s = s.replace("−", "-")
@@ -53,29 +53,49 @@ def estimate_timezone(metadata_datetime: datetime, csv_datetime: datetime) -> ti
     return None
 
 
-def calculate_canonical_timestamp(img: Img) -> Timestamp | None:
+def resolve_canonical_timestamp(img: Img) -> Timestamp | None:
     """
-    Calculate an img's canonical timestamp.
-    if metadata_datetime exists and metadata_timezone exists or can be estimated:
-    canonical = metadata
-    else:
-    canonical = csv
+    Resolve an img's canonical timestamp.
+    Try to combine metadata and CSV datetime, estimate the timezone if it is absent.
+    If metadata datetime is None, return CSV timestamp.
+    If metadata and CSV datetimes are incompatible, return None.
     """
     if img.category == Category.MISSING_CSV or img.csv_timestamp.datetime == None:
         return None
 
-    if img.metadata_timestamp.timezone:
-        canonical_timezone = img.metadata_timestamp.timezone
-    elif img.metadata_timestamp.datetime:
-        canonical_timezone = estimate_timezone(metadata_datetime = img.metadata_timestamp.datetime, csv_datetime = img.csv_timestamp.datetime)
+    if not img.metadata_timestamp.datetime:
+        return img.csv_timestamp  # no metadata -> use csv
+
+    metadata_datetime = img.metadata_timestamp.datetime
+    metadata_timezone = (img.metadata_timestamp.timezone
+                         if img.metadata_timestamp.timezone
+                         else estimate_timezone(metadata_datetime=img.metadata_timestamp.datetime, csv_datetime=img.csv_timestamp.datetime)
+    )
+    if not metadata_timezone:
+        return None  # metadata only contains datetime which is not a timezone away from csv
+
+    metadata_timestamp = Timestamp(metadata_datetime, metadata_timezone)
+    if not matches_csv_timestamp(metadata_timestamp=metadata_timestamp, csv_timestamp=img.csv_timestamp):
+        return None  # metadata contains datetime and timezone that differs from csv
+
+    return Timestamp(datetime=metadata_datetime, timezone=metadata_timezone)
+
+
+def matches_csv_timestamp(metadata_timestamp: Timestamp, csv_timestamp: Timestamp):
+    timestamp_plus = Timestamp(datetime=metadata_timestamp.datetime + timedelta(seconds=1), timezone=metadata_timestamp.timezone)
+    timestamp_minus = Timestamp(datetime=metadata_timestamp.datetime - timedelta(seconds=1), timezone=metadata_timestamp.timezone)
+
+    if _same_utc_time(metadata_timestamp, csv_timestamp) or _same_utc_time(timestamp_plus, csv_timestamp) or _same_utc_time(timestamp_minus, csv_timestamp):
+        return True
     else:
-        canonical_timezone = None
+        return False
 
-    if img.metadata_timestamp.datetime and canonical_timezone:
-        canonical_datetime = img.metadata_timestamp.datetime
+
+def _same_utc_time(timestamp_1: Timestamp, timestamp_2: Timestamp):
+    date_1 = timestamp_1.datetime - timedelta(seconds=timestamp_1.datetime.second) - timestamp_1.timezone.utcoffset(None)
+    date_2 = timestamp_2.datetime - timedelta(seconds=timestamp_2.datetime.second) - timestamp_2.timezone.utcoffset(None)
+
+    if date_1 == date_2:
+        return True
     else:
-        canonical_datetime = img.csv_timestamp.datetime
-        canonical_timezone = timezone.utc
-
-    return Timestamp(datetime = canonical_datetime, timezone = canonical_timezone)
-
+        return False

@@ -1,3 +1,4 @@
+import csv
 import datetime as dt
 import json
 import shutil
@@ -56,6 +57,20 @@ def copy_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | P
         full_output_path = Path(output_path) / imgs[img_name].category.value
         Path(full_output_path).mkdir(parents=True, exist_ok=True)
         shutil.copy2(full_input_path, full_output_path / img_name)
+
+
+def write_csv(imgs: dict[str, Img], output_file_path: str | Path) -> None:
+    if not imgs:
+        return
+
+    parent = Path(output_file_path).parent
+    parent.mkdir(exist_ok=True, parents=True)
+    header = ["filename", "category", "metadata_datetime", "csv_datetime", "canonical_datetime"]
+    rows = [[img.filename, img.category.name, img.metadata_timestamp, img.csv_timestamp, img.canonical_timestamp] for img in imgs.values()]
+    with open(output_file_path, "w") as file:
+        writer = csv.writer(file)
+        writer.writerow(header)
+        writer.writerows(rows)
 
 
 def _write(et: exiftool.ExifToolHelper, img: Img, input_path: str, output_path: str) -> None:

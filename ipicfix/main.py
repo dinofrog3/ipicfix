@@ -12,14 +12,12 @@ from ipicfix.read_metadata import read_metadata, get_datetime, get_offset
 from ipicfix.timestamp import Timestamp, parse_csv_timestamp, parse_metadata_timestamp
 from ipicfix.img import Img, Category
 from ipicfix.calculate import resolve_canonical_timestamp
-from ipicfix.write import write_imgs, copy_imgs
+from ipicfix.write import write_imgs, copy_imgs, write_csv
 
 
-class Fallback(Enum):
-    MANUAL = "manual"  # will always leave uncertain images for manual evaluation
-    AUTOMATIC = "automatic"  # will fall back to metadata if complete, otherwise use CSV
-    METADATA = "metadata"  # will fall back to metadata if complete, otherwise will use Manual
-    CSV = "csv"  # will fallback to CSV values for uncertain image dates
+class Fallback(Enum):  # for imgs where metadata and CSV timestamps are incompatible:
+    METADATA = "metadata"  # will fall back to metadata if complete, otherwise use CSV
+    CSV = "csv"  # will fallback to CSV
 
     @classmethod
     def _missing_(cls, value):
@@ -137,39 +135,33 @@ def pop_missing_csv_and_duplicate_csv_imgs(imgs: dict[str, Img]) -> tuple[dict[s
     return no_data_imgs, duplicate_imgs
 
 
-def resolve_timestamps(imgs: dict[str, Img], fallback: Fallback) -> None:
+def resolve_timestamps(imgs: dict[str, Img]) -> None:
     """
     populate canonical_timestamp for imgs. if that timestamp cannot confidently be determined, leave it empty or fall back to CSV or Metadata
     """
     for name in list(imgs):
-        calculated_canonical_timestamp = resolve_canonical_timestamp(imgs[name])
-        if calculated_canonical_timestamp:
-            imgs[name].canonical_timestamp = calculated_canonical_timestamp
-            continue
-        # reamaining imgs are uncertain
+        imgs[name].canonical_timestamp = resolve_canonical_timestamp(imgs[name])
+
+
+def get_uncertain(imgs: dict[str, Img]) -> dict[str, Img]:
+    uncertain_imgs = {}
+    for name in list(imgs):
+        if not imgs[name].canonical_timestamp:
+            uncertain_imgs[name] = imgs[name]
+    return uncertain_imgs
+
+
+def resolve_uncertain(imgs: dict[str, Img], fallback: Fallback):
+    for name in list(imgs):
         if fallback == Fallback.CSV:
             imgs[name].canonical_timestamp = imgs[name].csv_timestamp
         elif fallback == Fallback.METADATA:
             if imgs[name].metadata_timestamp.is_complete():
                 imgs[name].canonical_timestamp = imgs[name].metadata_timestamp
-        elif fallback == Fallback.AUTOMATIC:
-            if imgs[name].metadata_timestamp.is_complete():
-                imgs[name].canonical_timestamp = imgs[name].metadata_timestamp
             else:
                 imgs[name].canonical_timestamp = imgs[name].csv_timestamp
-        elif fallback == Fallback.MANUAL:
-            pass
         else:
             raise ValueError(f"Fallback: '{fallback}' was somethings weird")
-
-
-def pop_uncertain_imgs(imgs: dict[str, Img]) -> dict[str, Img]:
-    """remove all imgs without canonical timestamp"""
-    uncertain_imgs = {}
-    for name in list(imgs):
-        if not imgs[name].canonical_timestamp:
-            uncertain_imgs[name] = imgs.pop(name)
-    return uncertain_imgs
 
 
 def print_imgs(**kwargs):
@@ -181,7 +173,7 @@ def print_imgs(**kwargs):
 
 
 #TODO: make it possible to supply path to exiftool executable
-def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback = Fallback.MANUAL, dry_run: bool = False):
+def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
     pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path, dry_run=dry_run)
 
     csv_dict, csv_duplicates_dict = read_csv_directory(csv_path)
@@ -190,18 +182,21 @@ def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback =
     imgs = build_imgs(csv_dict, csv_duplicates_dict, metadata_dict)
     missing_csv_imgs, duplicate_csv_imgs = pop_missing_csv_and_duplicate_csv_imgs(imgs)
 
-    resolve_timestamps(imgs, fallback)
-    uncertain_imgs = pop_uncertain_imgs(imgs)
+    resolve_timestamps(imgs)
+    uncertain_imgs = get_uncertain(imgs)
+    resolve_uncertain(uncertain_imgs, fallback)
 
     if dry_run:
         print_imgs(imgs=imgs, missing_csv_imgs=missing_csv_imgs, duplicate_csv_imgs=duplicate_csv_imgs, uncertain_imgs=uncertain_imgs)
         sys.exit(0)
 
     write_errors = write_imgs(imgs=imgs, input_path=img_path, output_path=output_path)
+    copy_imgs(imgs=write_errors, input_path=img_path, output_path=output_path)
     copy_imgs(imgs=missing_csv_imgs, input_path=img_path, output_path=output_path)
     copy_imgs(imgs=duplicate_csv_imgs, input_path=img_path, output_path=output_path)
-    copy_imgs(imgs=uncertain_imgs, input_path=img_path, output_path=output_path/"manual")
-    copy_imgs(imgs=write_errors, input_path=img_path, output_path=output_path/"exiftool_errors")
+
+    write_csv(uncertain_imgs, output_path/"datetime_uncertain.csv")
+    write_csv(uncertain_imgs, output_path/"exiftool_errors.csv")
 
 
 def to_path(value):
@@ -245,16 +240,11 @@ if __name__ == "__main__":
         dest="fallback",
         type=Fallback,
         choices=list(Fallback),
-        default=Fallback.MANUAL,
+        default=Fallback.METADATA,
         help=(
-            "determine what value to fall back to when an image contains both csv datetime and metadata datetime and they differ.\n"
-            f"{bold("note")} that this will {bold("not")} affect images with missing or duplicate CSV entries, which will always simply be copied to:\n"
-            "OUTPUT_PATH/missing_csv and OUTPUT_PATH/duplicate_csv, for manual evaluation\n"
+            "determine what value to fall back to when an image contains both csv datetime and metadata datetime and they are incompatible.\n"
             "options:\n"
-            "- 'manual' (default) - copy uncertain images to OUTPUT_PATH/manual so you can manually alter them with exiftool\n"
-            "- 'automatic' (recommended if you want minimal manual evaluation) - fall back to metadata if it is complete \n"
-            "(i.e. contains both datetime and timezone), otherwise use CSV\n"
-            "- 'metadata' - (middle ground between manual and automatic) fall back to metadata if it is complete, otherwise use manual\n"
+            "- 'metadata' - fall back to metadata if it is complete (both date, time and timezone), otherwise use CSV\n"
             "- 'csv' - always fall back to CSV"
         )
     )

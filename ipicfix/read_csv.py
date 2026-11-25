@@ -1,6 +1,8 @@
 import csv
-from pathlib import Path
 import sys
+import unicodedata
+from pathlib import Path
+
 
 EXPECTED_COLUMNS = {
     "imgName": str,
@@ -48,6 +50,7 @@ def _read_csv_file(file_path: Path, unique_photos: dict[str, str], duplicate_pho
 
         for row in reader:
             filename = row.pop("imgName")
+            filename = unicodedata.normalize("NFC", filename)
             if filename in unique_photos:
                 duplicate_photos[filename] = [unique_photos.pop(filename)]
                 duplicate_photos[filename].append(row)

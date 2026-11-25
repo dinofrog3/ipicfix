@@ -2,6 +2,7 @@ import argparse
 import os
 import shutil
 import sys
+import unicodedata
 from enum import Enum
 from pathlib import Path
 
@@ -90,14 +91,15 @@ def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -
     for name, tags in metadata_dict.items():
 
         # parse csv datetime and category
-        if name in csv_duplicates_dict:
+        normalized_name = unicodedata.normalize("NFC", name)
+        if normalized_name in csv_duplicates_dict:
             csv_timestamp = Timestamp(None, None)
             category = Category.DUPLICATE_CSV
-        elif name not in csv_dict:
+        elif normalized_name not in csv_dict:
             csv_timestamp = Timestamp(None, None)
             category = Category.MISSING_CSV
         else:
-            csv_row = csv_dict[name]
+            csv_row = csv_dict[normalized_name]
             csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
             category = parse_category(csv_row)
 

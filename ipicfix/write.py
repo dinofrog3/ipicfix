@@ -15,9 +15,10 @@ with resources.files("ipicfix.json").joinpath("write_tags.json").open() as file:
     TAG_DICTIONARY = json.load(file)
 
 
-def write_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | Path):
+def write_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | Path) -> dict[str, Img]:
     """
     Take a dict of Imgs located in input_path, update their metadata based on their canonical_datetime and place the resulting file in output_path/img.Category/
+    return a dict of images which encountered an error when copied and written to by exiftool
 
     Args:
         imgs (dict[str, Img]): dict of imgs to be updated
@@ -35,14 +36,15 @@ def write_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | 
         raise ValueError("Output dir already exists and is not empty. Please empty it or provide another path.")
     et = exiftool.ExifToolHelper()
     et.run()
+
+    err_dict = {}
     for name, img in imgs.items():
         try:
             _write(et=et, img=img, input_path=str(input_path), output_path=str(output_path))
         except exiftool.exceptions.ExifToolExecuteError as e:
-            e.add_note(f"exiftool encountered an error when copying and writing tags for file: '{name}'\n"
-                       f"Output directory '{output_path}' is now in an unknown state. Best to delete it and try again.")
-            raise
+            err_dict[name] = img
     et.terminate()
+    return err_dict
 
 
 def copy_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | Path):
@@ -71,8 +73,9 @@ def _write(et: exiftool.ExifToolHelper, img: Img, input_path: str, output_path: 
         None
 
     Raises:
-        ValueError if img.canonical_timestamp is None or incomplete
+        exiftool.exceptions.ExifToolExecuteError if exiftool returned a non-zero exit code when writing
         exiftool.exceptions.ExifToolNotRunning error if exiftool is not running
+        ValueError if img.canonical_timestamp is None or incomplete
     """
     if not img.canonical_timestamp or not img.canonical_timestamp.is_complete():
         raise ValueError(f"canonical_timestamp not set for img: {img}")
@@ -111,12 +114,12 @@ def _get_write_tags(timestamp: Timestamp) -> list[str]:
 
 
 if __name__ == "__main__":
-    et = exiftool.ExifToolHelper()
-    input_path = "/home/johan/programing/image/playground/data_and_tests/samples"
-    output_path = "/home/johan/programing/image/playground/data_and_tests/OUTPUT"
+    filename = "cm-chat-media-video-1:7310bf05-87f2-5ae4-b961-b773b2bea7b6:2255:0:0.mov"
+    input_path = f"/home/johan/programing/image/playground/{filename}"
+    output_path = "/home/johan/programing/image/new/icloud_pictures_3/error_photos/OUTPUT"
 
     img = Img(
-            filename="IMG_3110.GIF",
+            filename=filename,
             category=Category.STANDARD,
             metadata_timestamp=Timestamp(datetime=dt.datetime(2022, 5, 3, 20, 13, 27)),
             csv_timestamp=Timestamp(datetime=dt.datetime(2022, 5, 3, 18, 13, 0), timezone=dt.timezone.utc),
@@ -125,11 +128,6 @@ if __name__ == "__main__":
         )
     img.canonical_timestamp = resolve_canonical_timestamp(img)
     print(img)
-    et.run()
-    try:
-        _write(et = et, img = img, input_path=str(input_path), output_path=str(output_path))
-    except exiftool.exceptions.ExifToolExecuteError as e:
-        e.add_note(f"exiftool encountered an error when copying and writing tags for file: '{img.filename}'\n"
-                   f"Output directory '{output_path}' is now in an unknown state. Best to delete it and try again.")
-        raise
-    et.terminate()
+    imgs = {filename: img}
+    errs = write_imgs(imgs, input_path, output_path)
+    print(errs)

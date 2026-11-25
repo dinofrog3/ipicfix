@@ -51,7 +51,7 @@ def enough_space(img_path: Path, output_path: Path) -> bool:
     return available >= img_size * (1 + headroom)
 
 
-def pre_checks(csv_path: Path, img_path: Path, output_path: Path) -> None:
+def pre_checks(csv_path: Path, img_path: Path, output_path: Path, dry_run: bool) -> None:
     errors = False
     try:
         with ExifTool() as _:
@@ -59,10 +59,6 @@ def pre_checks(csv_path: Path, img_path: Path, output_path: Path) -> None:
     except FileNotFoundError:
         print("exiftool not found on PATH. Install it and make sure 'exiftool -ver' works.", file = sys.stderr)
         errors = True
-
-    if Path(output_path).exists() and any(Path(output_path).iterdir()):
-            print("Output directory already exists and is not empty. Please empty it or provide another path.", file = sys.stderr)
-            errors = True
 
     if not img_path.exists():
         print(f"Photo directory does not exist: '{img_path}'", file = sys.stderr)
@@ -72,9 +68,14 @@ def pre_checks(csv_path: Path, img_path: Path, output_path: Path) -> None:
         print(f"CSV directory does not exist: '{csv_path}'", file = sys.stderr)
         errors = True
 
-    if not enough_space(img_path = img_path, output_path = output_path):
-        print("Not enough space on disk to copy images.", file = sys.stderr)
-        errors = True
+    if not dry_run:
+        if Path(output_path).exists() and any(Path(output_path).iterdir()):
+            print("Output directory already exists and is not empty. Please empty it or provide another path.", file = sys.stderr)
+            errors = True
+
+        if not enough_space(img_path = img_path, output_path = output_path):
+            print("Not enough space on disk to copy images.", file = sys.stderr)
+            errors = True
 
     if errors:
         sys.exit(1)
@@ -181,7 +182,7 @@ def print_imgs(**kwargs):
 
 #TODO: make it possible to supply path to exiftool executable
 def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback = Fallback.MANUAL, dry_run: bool = False):
-    pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path)
+    pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path, dry_run=dry_run)
 
     csv_dict, csv_duplicates_dict = read_csv_directory(csv_path)
     metadata_dict = read_metadata(img_path)
@@ -196,10 +197,11 @@ def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback =
         print_imgs(imgs=imgs, missing_csv_imgs=missing_csv_imgs, duplicate_csv_imgs=duplicate_csv_imgs, uncertain_imgs=uncertain_imgs)
         sys.exit(0)
 
-    write_imgs(imgs=imgs, input_path=img_path, output_path=output_path)
+    write_errors = write_imgs(imgs=imgs, input_path=img_path, output_path=output_path)
     copy_imgs(imgs=missing_csv_imgs, input_path=img_path, output_path=output_path)
     copy_imgs(imgs=duplicate_csv_imgs, input_path=img_path, output_path=output_path)
     copy_imgs(imgs=uncertain_imgs, input_path=img_path, output_path=output_path/"manual")
+    copy_imgs(imgs=write_errors, input_path=img_path, output_path=output_path/"exiftool_errors")
 
 
 def to_path(value):

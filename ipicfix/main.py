@@ -195,7 +195,7 @@ def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.META
     copy_imgs(imgs=duplicate_csv_imgs, input_path=input_path, output_path=output_path)
 
     write_csv(uncertain_imgs, output_path/"datetime_uncertain.csv")
-    write_csv(uncertain_imgs, output_path/"exiftool_errors.csv")
+    write_csv(write_errors, output_path/"exiftool_errors.csv")
 
 
 def to_path(value):

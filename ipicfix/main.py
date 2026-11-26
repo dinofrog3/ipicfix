@@ -50,7 +50,7 @@ def enough_space(img_path: Path, output_path: Path) -> bool:
     return available >= img_size * (1 + headroom)
 
 
-def pre_checks(csv_path: Path, img_path: Path, output_path: Path, dry_run: bool) -> None:
+def pre_checks(input_path: Path, output_path: Path, dry_run: bool) -> None:
     errors = False
     try:
         with ExifTool() as _:
@@ -59,12 +59,9 @@ def pre_checks(csv_path: Path, img_path: Path, output_path: Path, dry_run: bool)
         print("exiftool not found on PATH. Install it and make sure 'exiftool -ver' works.", file = sys.stderr)
         errors = True
 
-    if not img_path.exists():
-        print(f"Photo directory does not exist: '{img_path}'", file = sys.stderr)
-        errors = True
 
-    if not csv_path.exists():
-        print(f"CSV directory does not exist: '{csv_path}'", file = sys.stderr)
+    if not input_path.exists():
+        print(f"Input directory does not exist: '{input_path}'", file = sys.stderr)
         errors = True
 
     if not dry_run:
@@ -72,7 +69,7 @@ def pre_checks(csv_path: Path, img_path: Path, output_path: Path, dry_run: bool)
             print("Output directory already exists and is not empty. Please empty it or provide another path.", file = sys.stderr)
             errors = True
 
-        if not enough_space(img_path = img_path, output_path = output_path):
+        if not enough_space(img_path=input_path, output_path=output_path):
             print("Not enough space on disk to copy images.", file = sys.stderr)
             errors = True
 
@@ -175,11 +172,11 @@ def print_imgs(**kwargs):
 
 
 #TODO: make it possible to supply path to exiftool executable
-def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
-    pre_checks(csv_path=csv_path, img_path=img_path, output_path=output_path, dry_run=dry_run)
+def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
+    pre_checks(input_path=input_path, output_path=output_path, dry_run=dry_run)
 
-    csv_dict, csv_duplicates_dict = read_csv_directory(csv_path)
-    metadata_dict = read_metadata(img_path)
+    csv_dict, csv_duplicates_dict = read_csv_directory(input_path)
+    metadata_dict = read_metadata(input_path)
 
     imgs = build_imgs(csv_dict, csv_duplicates_dict, metadata_dict)
     missing_csv_imgs, duplicate_csv_imgs = pop_missing_csv_and_duplicate_csv_imgs(imgs)
@@ -192,10 +189,10 @@ def main(csv_path: Path, img_path: Path, output_path: Path, fallback: Fallback =
         print_imgs(imgs=imgs, missing_csv_imgs=missing_csv_imgs, duplicate_csv_imgs=duplicate_csv_imgs, uncertain_imgs=uncertain_imgs)
         sys.exit(0)
 
-    write_errors = write_imgs(imgs=imgs, input_path=img_path, output_path=output_path)
-    copy_imgs(imgs=write_errors, input_path=img_path, output_path=output_path)
-    copy_imgs(imgs=missing_csv_imgs, input_path=img_path, output_path=output_path)
-    copy_imgs(imgs=duplicate_csv_imgs, input_path=img_path, output_path=output_path)
+    write_errors = write_imgs(imgs=imgs, input_path=input_path, output_path=output_path)
+    copy_imgs(imgs=write_errors, input_path=input_path, output_path=output_path)
+    copy_imgs(imgs=missing_csv_imgs, input_path=input_path, output_path=output_path)
+    copy_imgs(imgs=duplicate_csv_imgs, input_path=input_path, output_path=output_path)
 
     write_csv(uncertain_imgs, output_path/"datetime_uncertain.csv")
     write_csv(uncertain_imgs, output_path/"exiftool_errors.csv")
@@ -217,18 +214,11 @@ def bold(text):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument(
-        "-c", "--csv_path",
-        dest="csv_path",
+        "-c", "--input_path",
+        dest="input_path",
         required=True,
         type=to_path,
-        help="path to directory containing csv files"
-    )
-    parser.add_argument(
-        "-i", "--img_path",
-        dest="img_path",
-        required=True,
-        type=to_path,
-        help="path to directory containing images",
+        help="path to directory containing photos and .csv files (and nothing else!)"
     )
     parser.add_argument(
         "-o", "--output_path",
@@ -259,25 +249,23 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     try:
-        main(args.csv_path, args.img_path, args.output_path, args.fallback, args.dry_run)
+        main(args.input_path, args.output_path, args.fallback, args.dry_run)
     except KeyboardInterrupt:
         print("\nUser Interrupted", file = sys.stderr)
         sys.exit(130)
 
     # Example 1
-    # csv_path = to_path("tests/csv/contains_duplicates")
-    # img_path = to_path("tests/photos/four_samples")
+    # input_path = to_path("tests/csv/contains_duplicates")
     # output_path = to_path("OUTPUT")
 
     # Example 2
-    # csv_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 1 of 8/csv")
-    # img_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 1 of 8/Photos")
+    # input_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 1 of 8/csv")
     # output_path = to_path("OUTPUT")
     # fallback = Fallback.METADATA
     # dry_run = True
 
     # try:
-    #     main(csv_path, img_path, output_path, fallback, dry_run)
+    #     main(input_path, output_path, fallback, dry_run)
     # except KeyboardInterrupt:
     #     print("\nUser Interrupted", file = sys.stderr)
     #     sys.exit(130)

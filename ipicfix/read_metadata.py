@@ -55,7 +55,7 @@ def read_metadata(path: str | Path) -> dict[str, list[Tag]]:
 
     path = str(path)  # pyexiftool only works with strings or bytes
     with exiftool.ExifToolHelper(common_args = None) as et:
-        metadata_list = et.execute_json(*tags_with_dash, "-G0:4", path)  #-G0:4 includes copy names: IPTC:Copy1:DateCreated
+        metadata_list = et.execute_json(*tags_with_dash, "-G0:4", "--ext", "csv", path)  #-G0:4 includes copy names, ex: IPTC:Copy1:DateCreated
 
     file_dict = {}
     for tag_dict in metadata_list:

@@ -1,4 +1,5 @@
 import argparse
+import logging
 import os
 import shutil
 import sys
@@ -15,6 +16,7 @@ from ipicfix.img import Img, Category
 from ipicfix.calculate import resolve_canonical_timestamp
 from ipicfix.write import write_imgs, copy_imgs, write_csv
 
+logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 class Fallback(Enum):  # for imgs where metadata and CSV timestamps are incompatible:
     METADATA = "metadata"  # will fall back to metadata if complete, otherwise use CSV
@@ -56,21 +58,21 @@ def pre_checks(input_path: Path, output_path: Path, dry_run: bool) -> None:
         with ExifTool() as _:
             pass
     except FileNotFoundError:
-        print("exiftool not found on PATH. Install it and make sure 'exiftool -ver' works.", file = sys.stderr)
+        logging.error("exiftool not found on PATH. Install it and make sure 'exiftool -ver' works.")
         errors = True
 
 
     if not input_path.exists():
-        print(f"Input directory does not exist: '{input_path}'", file = sys.stderr)
+        logging.error(f"Input directory does not exist: '{input_path}'")
         errors = True
 
     if not dry_run:
         if Path(output_path).exists() and any(Path(output_path).iterdir()):
-            print("Output directory already exists and is not empty. Please empty it or provide another path.", file = sys.stderr)
+            logging.error("Output directory already exists and is not empty. Please empty it or provide another path.")
             errors = True
 
         if not enough_space(img_path=input_path, output_path=output_path):
-            print("Not enough space on disk to copy images.", file = sys.stderr)
+            logging.error("Not enough space on disk to copy images.")
             errors = True
 
     if errors:
@@ -175,27 +177,33 @@ def print_imgs(**kwargs):
 def main(input_path: Path, output_path: Path = Path("IPICFIX_OUTPUT"), fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
     pre_checks(input_path=input_path, output_path=output_path, dry_run=dry_run)
 
+    logging.info("Reading CSV and Metadata")
     csv_dict, csv_duplicates_dict = read_csv_directory(input_path)
     metadata_dict = read_metadata(input_path)
 
+    logging.info("Resolving Photo Timestamps")
     imgs = build_imgs(csv_dict, csv_duplicates_dict, metadata_dict)
     missing_csv_imgs, duplicate_csv_imgs = pop_missing_csv_and_duplicate_csv_imgs(imgs)
 
     resolve_timestamps(imgs)
     uncertain_imgs = get_uncertain(imgs)
     resolve_uncertain(uncertain_imgs, fallback)
-
     if dry_run:
         print_imgs(imgs=imgs, missing_csv_imgs=missing_csv_imgs, duplicate_csv_imgs=duplicate_csv_imgs, uncertain_imgs=uncertain_imgs)
         sys.exit(0)
 
+    logging.info("Copying and Updating Metadata of Resolved Photos")
     write_errors = write_imgs(imgs=imgs, input_path=input_path, output_path=output_path)
+
+    logging.info("Copying Remainig Photos")
     copy_imgs(imgs=write_errors, input_path=input_path, output_path=output_path)
     copy_imgs(imgs=missing_csv_imgs, input_path=input_path, output_path=output_path)
     copy_imgs(imgs=duplicate_csv_imgs, input_path=input_path, output_path=output_path)
 
     write_csv(uncertain_imgs, output_path/"datetime_uncertain.csv")
     write_csv(write_errors, output_path/"exiftool_errors.csv")
+
+    logging.info("\033[32mAll Done  _(˙︶˙」∠)_ \033[0m")
 
 
 def to_path(value):
@@ -245,7 +253,7 @@ if __name__ == "__main__":
     try:
         main(args.input_path, args.output_path, args.fallback, args.dry_run)
     except KeyboardInterrupt:
-        print("\nUser Interrupted", file = sys.stderr)
+        logging.error("\nKeyboardInterupt")
         sys.exit(130)
 
     # Example 1

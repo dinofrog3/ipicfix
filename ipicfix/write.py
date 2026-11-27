@@ -6,6 +6,7 @@ from importlib import resources
 from pathlib import Path
 
 import exiftool
+from tqdm import tqdm
 
 from ipicfix.img import Img, Category
 from ipicfix.timestamp import Timestamp
@@ -39,7 +40,7 @@ def write_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | 
     et.run()
 
     err_dict = {}
-    for name, img in imgs.items():
+    for name, img in tqdm(imgs.items()):
         try:
             _write(et=et, img=img, input_path=str(input_path), output_path=str(output_path))
         except exiftool.exceptions.ExifToolExecuteError as e:

@@ -172,7 +172,7 @@ def print_imgs(**kwargs):
 
 
 #TODO: make it possible to supply path to exiftool executable
-def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
+def main(input_path: Path, output_path: Path = Path("IPICFIX_OUTPUT"), fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
     pre_checks(input_path=input_path, output_path=output_path, dry_run=dry_run)
 
     csv_dict, csv_duplicates_dict = read_csv_directory(input_path)
@@ -213,36 +213,30 @@ def bold(text):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument(
-        "-c", "--input_path",
-        dest="input_path",
-        required=True,
+    parser.add_argument("input_path",
         type=to_path,
-        help="path to directory containing photos and .csv files (and nothing else!)"
+        help="path to directory containing photos and .csv files, e.g. '/home/user/Downloads/iCloud Photos Part 3 of 8/Photos'"
     )
     parser.add_argument(
         "-o", "--output_path",
-        dest="output_path",
-        required=True,
+        required=False,
         type=to_path,
-        help="path to output directory",
+        help="chose different output directory. default is ./IPICFIX_OUTPUT",
+        default=Path("IPICFIX_OUTPUT")
     )
     parser.add_argument(
         "-f", "--fallback",
-        dest="fallback",
         type=Fallback,
         choices=list(Fallback),
         default=Fallback.METADATA,
         help=(
-            "determine what value to fall back to when an image contains both csv datetime and metadata datetime and they are incompatible.\n"
-            "options:\n"
-            "- 'metadata' - fall back to metadata if it is complete (both date, time and timezone), otherwise use CSV\n"
+            "determine what value to fall back to when an image contains both CSV datetime and metadata datetime and they are incompatible.\n"
+            "- 'metadata' - (default) fall back to metadata if it is complete (both date, time and timezone), otherwise use CSV\n"
             "- 'csv' - always fall back to CSV"
         )
     )
     parser.add_argument(
         "-n", "--dry_run",
-        dest="dry_run",
         action="store_true",
         help="show the result without making any changes",
     )

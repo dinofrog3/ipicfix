@@ -174,7 +174,9 @@ def print_imgs(**kwargs):
 
 
 #TODO: make it possible to supply path to exiftool executable
-def main(input_path: Path, output_path: Path = Path("IPICFIX_OUTPUT"), fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
+def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
+    if not output_path:
+        output_path = input_path.parent/"IPICFIX_OUTPUT"
     pre_checks(input_path=input_path, output_path=output_path, dry_run=dry_run)
 
     logging.info("Reading CSV and Metadata")
@@ -229,8 +231,7 @@ if __name__ == "__main__":
         "-o", "--output_path",
         required=False,
         type=to_path,
-        help="chose different output directory. default is ./IPICFIX_OUTPUT",
-        default=Path("IPICFIX_OUTPUT")
+        help="chose different output directory. default is input_path/../IPICFIX_OUTPUT",
     )
     parser.add_argument(
         "-f", "--fallback",

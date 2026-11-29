@@ -114,25 +114,11 @@ def _get_write_tags(timestamp: Timestamp) -> list[str]:
     return write_tags
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 if __name__ == "__main__":
-    filename = "cm-chat-media-video-1:7310bf05-87f2-5ae4-b961-b773b2bea7b6:2255:0:0.mov"
-    input_path = f"/home/johan/programing/image/playground/{filename}"
-    output_path = "/home/johan/programing/image/new/icloud_pictures_3/error_photos/OUTPUT"
+    import sys
+    filename = sys.argv[1]
+    input_path = sys.argv[2]
+    output_path = sys.argv[3]
 
     img = Img(
             filename=filename,
@@ -141,7 +127,7 @@ if __name__ == "__main__":
             csv_timestamp=Timestamp(datetime=dt.datetime(2022, 5, 3, 18, 13, 0), timezone=dt.timezone.utc),
             metadata_tags=None,
             csv_row=None
-        )
+    )
     img.canonical_timestamp = resolve_canonical_timestamp(img)
     print(img)
     imgs = {filename: img}

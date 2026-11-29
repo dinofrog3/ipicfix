@@ -237,33 +237,15 @@ def _insert_duplicate_index(tag_name: str, duplicate_index: str):
 
 
 if __name__ == "__main__":
-    path = "/home/johan/programing/image/new/icloud_pictures_3/tests/photos/curated_collection"
+    import sys
+    path = Path(sys.argv[1])
 
     metadata_dict = read_metadata(path)
 
-    tag_list = metadata_dict["IMG_8302.JPG"]
-
-
-    # for filename, tags in metadata_dict.items():
-    #     contains_copy_tag = False
-    #     for tag in tags:
-    #         if tag.base_name != tag.unique_name:
-    #             yep = True
-    #             break
-    #     if contains_copy_tag:
-    #         print(filename)
-    #         for tag in tags: print(tag)
-    #         print()
-
     for filename, tags in metadata_dict.items():
-
         print(filename)
         datetime_str = get_datetime(tags)
         timezone_str = get_offset(tags, datetime_str)
         print(datetime_str)
         print(timezone_str)
         print()
-
-    # offset = get_offset(metadata_dict)
-    # print(offset)
-

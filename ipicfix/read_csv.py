@@ -1,5 +1,4 @@
 import csv
-import sys
 import unicodedata
 from pathlib import Path
 
@@ -61,6 +60,7 @@ def _read_csv_file(file_path: Path, unique_photos: dict[str, str], duplicate_pho
 
 
 if __name__ == "__main__":
+    import sys
     path = Path(sys.argv[1])
 
     print(f"Loading CSV data from directory path: {path}")

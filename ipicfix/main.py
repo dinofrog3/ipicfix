@@ -256,19 +256,3 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         logging.error("\nKeyboardInterupt")
         sys.exit(130)
-
-    # Example 1
-    # input_path = to_path("tests/csv/contains_duplicates")
-    # output_path = to_path("OUTPUT")
-
-    # Example 2
-    # input_path = to_path("/home/johan/Downloads/icloud photos/iCloud Photos Part 1 of 8/csv")
-    # output_path = to_path("OUTPUT")
-    # fallback = Fallback.METADATA
-    # dry_run = True
-
-    # try:
-    #     main(input_path, output_path, fallback, dry_run)
-    # except KeyboardInterrupt:
-    #     print("\nUser Interrupted", file = sys.stderr)
-    #     sys.exit(130)

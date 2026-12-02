@@ -6,3 +6,4 @@ del.txt
 OUTPUT
 results/
 scripts/
+.dists/

@@ -12,6 +12,10 @@ dependencies = [
 ]
 
 
+[project.scripts]
+ipicfix = "ipicfix.main:main"
+
+
 [tool.hatch.version]
 source = "vcs"
 

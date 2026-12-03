@@ -1,14 +1,11 @@
 import argparse
 import logging
-import os
-import shutil
 import sys
 import unicodedata
 from enum import Enum
 from pathlib import Path
 
-from exiftool import ExifTool
-
+from ipicfix.checks import pre_check_errors
 from ipicfix.read_csv import read_csv_directory
 from ipicfix.read_metadata import read_metadata, get_datetime, get_offset
 from ipicfix.timestamp import Timestamp, parse_csv_timestamp, parse_metadata_timestamp
@@ -16,7 +13,6 @@ from ipicfix.img import Img, Category
 from ipicfix.calculate import resolve_canonical_timestamp
 from ipicfix.write import write_imgs, copy_imgs, write_csv
 
-logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 class Fallback(Enum):  # for imgs where metadata and CSV timestamps are incompatible:
     METADATA = "metadata"  # will fall back to metadata if complete, otherwise use CSV
@@ -35,48 +31,8 @@ class Fallback(Enum):  # for imgs where metadata and CSV timestamps are incompat
         return self.value
 
 
-def enough_space(img_path: Path, output_path: Path) -> bool:
-    img_size = sum(f.stat().st_size for f in Path(img_path).rglob('*') if f.is_file())
-
-    target = output_path.resolve()
-    while not target.exists() and target != target.parent:
-        target = target.parent
-
-    if hasattr(os, "statvfs"):  # Unix: excludes root-reserved blocks
-        st = os.statvfs(target)
-        available = st.f_bavail * st.f_frsize
-    else:  # Windows
-        available = shutil.disk_usage(target).free
-
-    headroom = 0.05
-    return available >= img_size * (1 + headroom)
-
-
-def pre_checks(input_path: Path, output_path: Path, dry_run: bool) -> None:
-    errors = False
-    try:
-        with ExifTool() as _:
-            pass
-    except FileNotFoundError:
-        logging.error("exiftool not found on PATH. Install it and make sure 'exiftool -ver' works.")
-        errors = True
-
-
-    if not input_path.exists():
-        logging.error(f"Input directory does not exist: '{input_path}'")
-        errors = True
-
-    if not dry_run:
-        if Path(output_path).exists() and any(Path(output_path).iterdir()):
-            logging.error("Output directory already exists and is not empty. Please empty it or provide another path.")
-            errors = True
-
-        if not enough_space(img_path=input_path, output_path=output_path):
-            logging.error("Not enough space on disk to copy images.")
-            errors = True
-
-    if errors:
-        sys.exit(1)
+class PreCheckError(Exception):
+    pass
 
 
 def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -> dict[str, Img]:
@@ -173,11 +129,9 @@ def print_imgs(**kwargs):
         print()
 
 
-#TODO: make it possible to supply path to exiftool executable
-def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
-    if not output_path:
-        output_path = input_path.parent/"IPICFIX_OUTPUT"
-    pre_checks(input_path=input_path, output_path=output_path, dry_run=dry_run)
+def process_photos(input_path: Path, output_path: Path, fallback: Fallback = Fallback.METADATA, dry_run: bool = False):
+    if pre_check_errors(input_path=input_path, output_path=output_path, dry_run=dry_run):
+        raise PreCheckError
 
     logging.info("Reading CSV and Metadata")
     csv_dict, csv_duplicates_dict = read_csv_directory(input_path)
@@ -192,7 +146,7 @@ def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.META
     resolve_uncertain(uncertain_imgs, fallback)
     if dry_run:
         print_imgs(imgs=imgs, missing_csv_imgs=missing_csv_imgs, duplicate_csv_imgs=duplicate_csv_imgs, uncertain_imgs=uncertain_imgs)
-        sys.exit(0)
+        return
 
     logging.info("Copying and Updating Metadata of Resolved Photos")
     write_errors = write_imgs(imgs=imgs, input_path=input_path, output_path=output_path)
@@ -208,20 +162,27 @@ def main(input_path: Path, output_path: Path, fallback: Fallback = Fallback.META
     logging.info("\033[32mAll Done  _(˙︶˙」∠)_ \033[0m")
 
 
-def to_path(value):
+def main(argv=None):
+    args = parse_args(argv)
+    output_path = args.output_path if args.output_path else args.input_path.parent/"IPICFIX_OUTPUT"
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     try:
-        return Path(value)
-    except (TypeError, ValueError) as e:
-        raise argparse.ArgumentTypeError(f"{value!r} is not a valid path: {e}")
+        process_photos(args.input_path, output_path, args.fallback, args.dry_run)
+    except PreCheckError:
+        sys.exit(1)
+    except KeyboardInterrupt:
+        logging.error("\nKeyboardInterupt")
+        sys.exit(130)
 
 
-def bold(text):
-    if sys.stdout.isatty():
-        return f"\033[1m{text}\033[0m"
-    return text
+def parse_args(argv=None):
+    def to_path(value):
+        try:
+            return Path(value)
+        except (TypeError, ValueError) as e:
+            raise argparse.ArgumentTypeError(f"{value!r} is not a valid path: {e}")
 
-
-if __name__ == "__main__":
     parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("input_path",
         type=to_path,
@@ -249,10 +210,8 @@ if __name__ == "__main__":
         action="store_true",
         help="show the result without making any changes",
     )
-    args = parser.parse_args()
+    return parser.parse_args()
 
-    try:
-        main(args.input_path, args.output_path, args.fallback, args.dry_run)
-    except KeyboardInterrupt:
-        logging.error("\nKeyboardInterupt")
-        sys.exit(130)
+
+if __name__ == "__main__":
+    main()

@@ -156,7 +156,7 @@ def process_photos(input_path: Path, output_path: Path, fallback: Fallback = Fal
     copy_imgs(imgs=missing_csv_imgs, input_path=input_path, output_path=output_path)
     copy_imgs(imgs=duplicate_csv_imgs, input_path=input_path, output_path=output_path)
 
-    write_csv(uncertain_imgs, output_path/"fallbacks.csv")
+    write_csv(uncertain_imgs, output_path/"datetime_reveiw.csv")
     write_csv(write_errors, output_path/"exiftool_errors.csv")
 
     logging.info("\033[32mAll Done  _(˙︶˙」∠)_ \033[0m")

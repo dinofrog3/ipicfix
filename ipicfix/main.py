@@ -49,10 +49,10 @@ def build_imgs(csv_dict: dict, csv_duplicates_dict: dict, metadata_dict: dict) -
         normalized_name = unicodedata.normalize("NFC", name)
         if normalized_name in csv_duplicates_dict:
             csv_timestamp = Timestamp(None, None)
-            category = Category.DUPLICATE_CSV
+            category = Category.CSV_DUPLICATE
         elif normalized_name not in csv_dict:
             csv_timestamp = Timestamp(None, None)
-            category = Category.MISSING_CSV
+            category = Category.CSV_MISSING
         else:
             csv_row = csv_dict[normalized_name]
             csv_timestamp = parse_csv_timestamp(csv_row["originalCreationDate"])
@@ -85,9 +85,9 @@ def pop_missing_csv_and_duplicate_csv_imgs(imgs: dict[str, Img]) -> tuple[dict[s
     no_data_imgs = {}
     duplicate_imgs = {}
     for name in list(imgs):
-        if imgs[name].category == Category.MISSING_CSV:
+        if imgs[name].category == Category.CSV_MISSING:
             no_data_imgs[name] = imgs.pop(name)
-        elif imgs[name].category == Category.DUPLICATE_CSV:
+        elif imgs[name].category == Category.CSV_DUPLICATE:
             duplicate_imgs[name] = imgs.pop(name)
     return no_data_imgs, duplicate_imgs
 

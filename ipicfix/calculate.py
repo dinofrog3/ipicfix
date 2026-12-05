@@ -60,7 +60,7 @@ def resolve_canonical_timestamp(img: Img) -> Timestamp | None:
     If metadata datetime is None, return CSV timestamp.
     If metadata and CSV datetimes are incompatible, return None.
     """
-    if img.category == Category.MISSING_CSV or img.csv_timestamp.datetime == None:
+    if img.category == Category.CSV_MISSING or img.csv_timestamp.datetime == None:
         return None
 
     if not img.metadata_timestamp.datetime:

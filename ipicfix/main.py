@@ -164,7 +164,7 @@ def process_photos(input_path: Path, output_path: Path, fallback: Fallback = Fal
 
 def main(argv=None):
     args = parse_args(argv)
-    output = args.output if args.output else args.input_path.parent/"IPICFIX_OUTPUT"
+    output = args.output if args.output else args.input.parent/"IPICFIX_OUTPUT"
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     try:

@@ -164,11 +164,11 @@ def process_photos(input_path: Path, output_path: Path, fallback: Fallback = Fal
 
 def main(argv=None):
     args = parse_args(argv)
-    output_path = args.output_path if args.output_path else args.input_path.parent/"IPICFIX_OUTPUT"
+    output = args.output if args.output else args.input_path.parent/"IPICFIX_OUTPUT"
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     try:
-        process_photos(args.input_path, output_path, args.fallback, args.dry_run)
+        process_photos(args.input, output, args.fallback, args.dry_run)
     except PreCheckError:
         sys.exit(1)
     except KeyboardInterrupt:
@@ -184,12 +184,12 @@ def parse_args(argv=None):
             raise argparse.ArgumentTypeError(f"{value!r} is not a valid path: {e}")
 
     parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("input_path",
+    parser.add_argument("input",
         type=to_path,
         help="path to directory containing photos and .csv files, e.g. '/home/user/Downloads/iCloud Photos Part 3 of 8/Photos'"
     )
     parser.add_argument(
-        "-o", "--output_path",
+        "-o", "--output",
         required=False,
         type=to_path,
         help="chose different output directory. default is input_path/../IPICFIX_OUTPUT",
@@ -206,7 +206,7 @@ def parse_args(argv=None):
         )
     )
     parser.add_argument(
-        "-n", "--dry_run",
+        "-n", "--dry-run",
         action="store_true",
         help="show the result without making any changes",
     )

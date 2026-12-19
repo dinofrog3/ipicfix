@@ -11,6 +11,13 @@ dependencies = [
     "tqdm",
 ]
 requires-python = ">=3.10"
+authors = [
+    { name = "Johan Tjörnmark", email = "poppe333@hotmail.com" },
+]
+
+
+[project.urls]
+Homepage = "https://github.com/dinofrog3/ipicfix"
 
 
 [project.scripts]

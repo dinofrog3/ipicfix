@@ -1,5 +1,4 @@
 import csv
-import datetime as dt
 import json
 import shutil
 from importlib import resources
@@ -8,9 +7,8 @@ from pathlib import Path
 import exiftool
 from tqdm import tqdm
 
-from ipicfix.img import Img, Category
+from ipicfix.img import Img
 from ipicfix.timestamp import Timestamp
-from ipicfix.calculate import resolve_canonical_timestamp
 
 
 with resources.files("ipicfix.json").joinpath("write_tags.json").open() as file:
@@ -63,7 +61,6 @@ def copy_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | P
 def write_csv(imgs: dict[str, Img], output_file_path: str | Path) -> None:
     if not imgs:
         return
-
     parent = Path(output_file_path).parent
     parent.mkdir(exist_ok=True, parents=True)
     header = ["filename", "category", "metadata_datetime", "csv_datetime", "canonical_datetime"]
@@ -72,6 +69,40 @@ def write_csv(imgs: dict[str, Img], output_file_path: str | Path) -> None:
         writer = csv.writer(file)
         writer.writerow(header)
         writer.writerows(rows)
+
+
+def write_json(imgs: dict[str, Img], output_file_path: str | Path) -> None:
+    if not imgs:
+        return
+    parent = Path(output_file_path).parent
+    parent.mkdir(exist_ok=True, parents=True)
+    metadata_field = "metadata_timestamp"
+    csv_field = "csv_timestamp"
+    canonical_field = "canonical_timestamp"
+    data = {img.filename: {"category": img.category.name,
+                           metadata_field: str(img.metadata_timestamp),
+                           csv_field: str(img.csv_timestamp),
+                           canonical_field: str(img.canonical_timestamp)
+                           } for img in imgs.values()}
+    s = json.dumps(data, indent=4)
+    aligned_s = _aligned(s, metadata_field, csv_field, canonical_field)
+    with open(output_file_path, "w") as f:
+        f.write(aligned_s)
+
+
+def _aligned(s: str, *fields) -> str:
+    m = max(len(field) for field in fields)
+    paddings = {field: m - len(field) for field in fields}
+    lines = s.splitlines()
+    for i, line in enumerate(lines):
+        f = [field for field in fields if field in line]
+        if f:
+            padding = paddings[f[0]]
+            middle = line.find(":") + 1
+            beginning, end = line[:middle], line[middle:]
+            l = beginning + " " * padding + end
+            lines[i] = l
+    return "\n".join(lines)
 
 
 def _write(et: exiftool.ExifToolHelper, img: Img, input_path: str, output_path: str) -> None:
@@ -116,6 +147,11 @@ def _get_write_tags(timestamp: Timestamp) -> list[str]:
 
 if __name__ == "__main__":
     import sys
+    import datetime as dt
+
+    from ipicfix.img import Category
+    from ipicfix.calculate import resolve_canonical_timestamp
+
     filename = sys.argv[1]
     input_path = sys.argv[2]
     output_path = sys.argv[3]
@@ -129,7 +165,6 @@ if __name__ == "__main__":
             csv_row=None
     )
     img.canonical_timestamp = resolve_canonical_timestamp(img)
-    print(img)
     imgs = {filename: img}
-    errs = write_imgs(imgs, input_path, output_path)
-    print(errs)
+    # errs = write_imgs(imgs, input_path, output_path)
+    write_json(imgs, output_path)

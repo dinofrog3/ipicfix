@@ -11,7 +11,7 @@ from ipicfix.read_metadata import read_metadata, get_datetime, get_offset
 from ipicfix.timestamp import Timestamp, parse_csv_timestamp, parse_metadata_timestamp
 from ipicfix.img import Img, Category
 from ipicfix.calculate import resolve_canonical_timestamp
-from ipicfix.write import write_imgs, copy_imgs, write_csv
+from ipicfix.write import write_imgs, copy_imgs, write_json
 
 
 class Fallback(Enum):  # for imgs where metadata and CSV timestamps are incompatible:
@@ -156,8 +156,8 @@ def process_photos(input_path: Path, output_path: Path, fallback: Fallback = Fal
     copy_imgs(imgs=missing_csv_imgs, input_path=input_path, output_path=output_path)
     copy_imgs(imgs=duplicate_csv_imgs, input_path=input_path, output_path=output_path)
 
-    write_csv(uncertain_imgs, output_path/"datetime_review.csv")
-    write_csv(write_errors, output_path/"exiftool_errors.csv")
+    write_json(uncertain_imgs, output_path/"datetime_review.json")
+    write_json(write_errors, output_path/"exiftool_errors.json")
 
     logging.info("\033[32mAll Done  _(˙︶˙」∠)_ \033[0m")
 

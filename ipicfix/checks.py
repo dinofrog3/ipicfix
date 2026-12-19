@@ -34,12 +34,12 @@ def pre_check_errors(input_path: Path, output_path: Path, dry_run: bool) -> None
 
 
     if not input_path.exists():
-        logging.error(f"Input directory does not exist: '{input_path}'")
+        logging.error(f"Input directory '{input_path}' does not exist.")
         errors = True
 
     if not dry_run:
         if Path(output_path).exists() and any(Path(output_path).iterdir()):
-            logging.error("Output directory already exists and is not empty. Please empty it or provide another path.")
+            logging.error(f"Output directory '{output_path}' already exists and is not empty. Please empty it or provide another path.")
             errors = True
 
         if not enough_space(img_path=input_path, output_path=output_path):

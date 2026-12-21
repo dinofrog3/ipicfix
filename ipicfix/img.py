@@ -5,7 +5,7 @@ from ipicfix.timestamp import Timestamp
 
 class Category(Enum):
     HIDDEN = "hidden"
-    FAVORITE = "favorite"
+    FAVORITE = "favorites"
     STANDARD = "standard"
     CSV_MISSING = "csv_missing"
     CSV_DUPLICATE = "csv_duplicate"

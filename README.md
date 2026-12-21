@@ -130,6 +130,7 @@ This way of reconciling the metadata with the CSV data is the essential differen
 
 ## Metadata Handling
 <details>
+
 A long time went into deciding which metadata tags to read and write in this project. The standards for date/time metadata tags are a mess and there is no tag which universally and unambiguously dates the original capture/creation time of a media file. `EXIF:DateTimeOriginal` (along with `EXIF:OffsetTimeOriginal`) is the gold standard, but is not present in all file types. Immich therefore has to read from and write to a list of metadata tags to ensure images are displayed with the correct datetime across different image viewing software.
 
 

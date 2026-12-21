@@ -33,7 +33,7 @@ def write_imgs(imgs: dict[str, Img], input_path: str | Path, output_path: str | 
         ValueError if output_path already exists and is not empty
     """
     if Path(output_path).exists() and any(Path(output_path).iterdir()):
-        raise ValueError("Output dir already exists and is not empty. Please empty it or provide another path.")
+        raise ValueError(f"Output dir {output_path} already exists and is not empty. Please empty it or provide another path.")
     et = exiftool.ExifToolHelper()
     et.run()
 
